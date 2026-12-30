@@ -58,6 +58,9 @@ class Simulation:
         self.block_bias = 0.6       # part des nouveaux obstacles qui tombent sur le trajet du robot
         self.big_share = 0.4        # part des obstacles qui sont de grandes formes (plusieurs cases)
         self.budget_ms = 50.0
+        self.adaptive = True        # niveau 3 : bascule vers A* pondéré si le budget est dépassé
+        self.weight = 2.0           # poids de l'heuristique pour A* pondéré (chemin <= weight x optimal)
+        self.approx = False
         self.change_rate = 0.3      # cellules modifiées par pas (niveaux 2 et 3)
         self.door_rate = 0.03       # probabilité par pas que les portes de droite changent
         self.doors_mode = False
@@ -349,7 +352,17 @@ class Simulation:
 
     def plan(self, count: bool = True):
         """Calcule un chemin depuis la position actuelle du robot vers la destination."""
-        res = shortest_path(self.grid, self.pos, self.goal, self.use_diagonals, self._budget())
+        budget = self._budget()
+        res = shortest_path(self.grid, self.pos, self.goal, self.use_diagonals, budget)
+        self.approx = False
+        if res.timed_out and self.adaptive:
+            # Bascule de stratégie : A* exact trop lent -> A* pondéré (coût <= poids x optimal), demi-budget.
+            res2 = shortest_path(self.grid, self.pos, self.goal, self.use_diagonals, budget / 2, weight=self.weight)
+            if res2.found:
+                res2.time_ms += res.time_ms
+                res, self.approx = res2, True
+            else:
+                res.time_ms += res2.time_ms     # on garde le préfixe optimal de la première recherche
         self.last_ms, self.last_explored, self.last_cost = res.time_ms, res.explored, res.cost
         self.total_ms += res.time_ms
         self._res = res

@@ -68,7 +68,7 @@ class AStar:
         self.structure = structure
 
     def search(self, grid: Grid, start, goal, diagonals: bool = False, budget_ms=None,
-               guided: bool = True) -> SearchResult:
+               guided: bool = True, weight: float = 1.0) -> SearchResult:
         t0 = time.perf_counter()
         deadline = None if budget_ms is None else t0 + budget_ms / 1000.0
         boussole = Heuristic(diagonals, guided)
@@ -86,7 +86,7 @@ class AStar:
         depart.g = 0.0
         h0 = boussole(depart, goal)
         ordre = 0
-        ouvert = [(h0, h0, ordre, depart)]
+        ouvert = [(weight * h0, h0, ordre, depart)]
         pushes = 1
         fermees: set[Node] = set()
         plus_proche, h_min = depart, h0
@@ -122,7 +122,7 @@ class AStar:
                     ordre += 1
                     h = boussole(voisin, goal)
                     pushes += 1
-                    entree = (nouveau + h, h, ordre, voisin)
+                    entree = (nouveau + weight * h, h, ordre, voisin)
                     if self.structure == "heap":
                         heapq.heappush(ouvert, entree)   # O(log n)
                     else:

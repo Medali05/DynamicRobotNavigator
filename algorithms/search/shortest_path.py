@@ -11,7 +11,7 @@ from .result import SearchResult
 
 
 def shortest_path(grid: Grid, start, goal, diagonals: bool = False, budget_ms=None,
-                  guided: bool = True, structure: str = "heap") -> SearchResult:
+                  guided: bool = True, structure: str = "heap", weight: float = 1.0) -> SearchResult:
     """Plus court chemin de start à goal.
 
     structure=\"heap\" : O(E log V), utilisé par la simulation.
@@ -19,4 +19,4 @@ def shortest_path(grid: Grid, start, goal, diagonals: bool = False, budget_ms=No
     budget_ms : niveau 3. None : on va jusqu'à la cible (niveaux 1 et 2).
     guided=False : h = 0, on retrouve Dijkstra, pour la comparaison seulement.
     """
-    return AStar(structure).search(grid, start, goal, diagonals, budget_ms, guided)
+    return AStar(structure).search(grid, start, goal, diagonals, budget_ms, guided, weight)
